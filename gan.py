@@ -51,7 +51,7 @@ def lire_g(f, sem):
 
 def telecharger(url):
     try:
-        b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "suivi-gan"}), timeout=60).read()
+        b = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "suivi-gan"}), timeout=60).read(200_000_000)
         return b if b[:2] == b"PK" else None
     except urllib.error.HTTPError as e:
         if e.code in (403, 404): return None
@@ -65,6 +65,7 @@ def envoyer(topic, titre, texte, urgent):
 
 def construire(b, gan, ancien):
     z = zipfile.ZipFile(io.BytesIO(b)); noms = z.namelist()
+    if sum(i.file_size for i in z.infolist()) > 400_000_000: raise SystemExit("Archive trop volumineuse")
     rec = lire_recap(io.BytesIO(z.read(next(n for n in noms if n.endswith("Tables_recapitulatives.pdf")))), gan // 100)
     gp = next((n for n in noms if n.endswith("_gan.pdf")), None)
     gg = lire_g(io.BytesIO(z.read(gp)), gan % 100) if gp else set()
@@ -106,9 +107,8 @@ for gan, b in a_faire:
         avis = ", ".join(f"{gan % 100:02d}{e['avis']}" for e in ev if e["avis"])
         txt = " · ".join(spec + ([f"Correction {cor}" + (f" (avis {avis})" if avis else "")] if cor else []))
         titre = f"Chemise {c['ch']} · {c['emp']} — carte {c['carte']}" + (f" ({c['rep']})" if c["rep"] else "")
-        print("→", titre, "|", txt, "| GAN", gan)
         if topic: envoyer(topic, titre, f"{txt} — GAN {gan}", bool(spec))
-    print(f"GAN {gan} : {n} carte(s) impactée(s) sur {len(cartes)}")
+    print(f"GAN {gan} : {n} carte(s) concernée(s)")
     data, etat = {"gan": gan, "corrections": corr}, gan
 if not data.get("corrections"):  # première exécution : reconstruit les données du dernier GAN connu
     b = telecharger(URL.format(a=2000 + etat // 100, g=etat))

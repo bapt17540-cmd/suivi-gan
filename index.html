@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b3d5c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jnbF5o+LYw+BVOjLeYRGLIVVnFSfHRpeGhD+QQUYh7g='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
@@ -57,6 +59,12 @@ textarea{height:110px;font:13px monospace}
 .chip{border:1px solid var(--ln);background:var(--card);color:var(--mu);border-radius:6px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
 .chip.n{background:#ffe600;color:#000;border-color:#ffe600;font-weight:700}
 .li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--ln)}.li b{flex:1}
+[hidden]{display:none!important}
+#ov{position:fixed;inset:0;background:#000;z-index:9;display:flex;flex-direction:column}
+#ov video{flex:1;min-height:0;width:100%;object-fit:cover}
+.ovb{background:var(--card);padding:12px 14px calc(12px + env(safe-area-inset-bottom,0))}
+.ovb p{margin:0 0 8px;font-weight:600}
+.ovb .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media print{header,.scan,nav,.nav2 button,.chip:not(.n),.noprint{display:none!important}body{background:#fff;color:#000}.tab th,.tab td{border-color:#000}}
 </style>
 </head>
@@ -65,6 +73,8 @@ textarea{height:110px;font:13px monospace}
 <p class="scan" id="scan">Chargement…</p>
 <nav><button id="t-suivi" class="on">Suivi</button><button id="t-fiche">Fiche GAN</button><button id="t-cartes">Mes cartes</button></nav>
 <main id="app"></main>
+<div id="ov" hidden><video id="sv" playsinline muted></video><div class="ovb"><p id="sst">Vise le QR code d’une carte.</p>
+<div class="g"><input id="sch" placeholder="Chemise"><input id="se" placeholder="Emplacement"></div><button class="act" data-fin>Terminer</button></div></div>
 <script>
 const CFG = { API: "", VAPID: "" }; // notifications : adresse du service et clé publique (à renseigner)
 const K = "suiviGAN.v1";
@@ -76,9 +86,16 @@ const sem = g => Math.floor(g / 100) * 52 + (g % 100);
 const dm = d => d ? d.slice(8) + "/" + d.slice(5, 7) : "";
 const nat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
-function charger() { try { const v = localStorage.getItem(K); if (v) S = Object.assign(S, JSON.parse(v)); } catch (e) {} S.cartes.forEach(c => c.chemise = String(c.chemise)); }
+function charger() { try { const v = localStorage.getItem(K); if (v) S = Object.assign(S, JSON.parse(v)); } catch (e) {} S.cartes = (S.cartes || []).filter(c => c && /^\d{4,5}[A-Z]?$/.test(String(c.carte))).map(c => ({ carte: String(c.carte), chemise: String(c.chemise), emplacement: String(c.emplacement || ""), repere: String(c.repere || ""), a_jour_au: +c.a_jour_au || 0 })); }
 function sauver() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
 
+function nettoyer(d) {
+  const ok = { gan: parseInt(d.gan) || 0, scan: typeof d.scan === "string" ? d.scan.slice(0, 25) : "", corrections: {} };
+  Object.keys(d.corrections || {}).forEach(k => { if (!/^\d{4,5}[A-Z]?$/.test(k)) return;
+    ok.corrections[k] = (d.corrections[k] || []).filter(e => /^(\d{1,3}|Pub\.|Édit\.|Sup\.)$/.test(String(e.corr)) && /^\d{0,3}$/.test(String(e.avis || "")) && parseInt(e.gan) > 0)
+      .map(e => ({ corr: String(e.corr), gan: parseInt(e.gan), avis: String(e.avis || ""), g: e.g === true })); });
+  return ok;
+}
 function ligneScan() {
   const el = document.getElementById("scan");
   if (!D) { el.className = "scan bad"; el.textContent = "Données indisponibles : vérifie ta connexion."; return; }
@@ -142,13 +159,16 @@ function vueFiche() {
   SECTIONS.forEach((t, i) => { const k = n + "|" + i, v = S.neant[k];
     h += `<div class="sec"><span>➔ ${t} :</span><button class="chip ${v ? "n" : ""}" data-n="${k}">${v ? "NÉANT" : "À renseigner"}</button></div>`; });
   return h + `<p class="note noprint">Les sections hors cartes se renseignent à la main : l’appli ne les contrôle pas.</p>
-    <button class="sec chip noprint" onclick="window.print()">Imprimer / PDF</button></div>`;
+    <button class="sec chip noprint" data-print>Imprimer / PDF</button></div>`;
 }
 
 function vueCartes() {
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
-  let h = `<h2>Ajouter une carte</h2>
-    <input id="fc" placeholder="N° de carte (ex. 7205)" inputmode="numeric"><input id="fch" placeholder="Chemise (ex. 80)" value="${esc(S.cartes.length ? S.cartes[S.cartes.length - 1].chemise : "")}">
+  const cam = "BarcodeDetector" in window && !!navigator.mediaDevices;
+  let h = `<h2>Scanner les QR codes</h2>` + (cam ? `<p class="note">Chaque carte du classeur a son QR code : vise-les l’un après l’autre, la chemise et l’emplacement se remplissent tout seuls.</p><button class="act" data-scan>Scanner avec l’appareil photo</button>`
+    : `<p class="note">Le scan dans l’appli fonctionne sur Android (Chrome, Samsung Internet). Sur iPhone : scanne le QR code avec l’appareil photo, copie le lien de la page qui s’ouvre, puis colle-le dans « N° de carte » ci-dessous.</p>`);
+  h += `<h2>Ajouter une carte</h2>
+    <input id="fc" placeholder="N° de carte ou lien du QR code" inputmode="numeric"><input id="fch" placeholder="Chemise (ex. 80)" value="${esc(S.cartes.length ? S.cartes[S.cartes.length - 1].chemise : "")}">
     <input id="fe" placeholder="Emplacement (ex. 2-10)"><input id="fr" placeholder="Repère (facultatif)">
     <input id="fg" inputmode="numeric" value="${S.ajg || D.gan}" aria-label="À jour jusqu’au GAN">
     <p class="note">La dernière case : ta carte est à jour jusqu’à ce GAN. Les corrections plus récentes apparaîtront comme à faire.</p>
@@ -184,7 +204,7 @@ function ajouter(c) {
 }
 function lireListe(t) {
   t = t.trim(); if (!t) return [];
-  if (t[0] === "[") { try { return JSON.parse(t).map(x => ({ carte: String(x.carte), chemise: String(x.chemise), emplacement: x.emplacement || "", repere: x.repere || "", a_jour_au: x.a_jour_au || D.gan })); } catch (e) { return []; } }
+  if (t[0] === "[") { try { return JSON.parse(t).map(x => ({ carte: String(x.carte), chemise: String(x.chemise), emplacement: String(x.emplacement || ""), repere: String(x.repere || ""), a_jour_au: +x.a_jour_au || D.gan })).filter(c => /^\d{4,5}[A-Z]?$/.test(c.carte)); } catch (e) { return []; } }
   return t.split(/\r?\n/).map(l => l.split(";").map(x => x.trim())).filter(p => /^\d{4,5}[A-Z]?$/.test(p[2] || ""))
     .map(p => ({ chemise: p[0], emplacement: p[1], carte: p[2], repere: p[3] || "", a_jour_au: S.ajg || D.gan }));
 }
@@ -203,19 +223,50 @@ async function activerNotifs() {
     S.notif = true; sauver(); await synchro(); afficher(); } catch (e) { alert("Activation impossible : " + e.message); }
 }
 
+const $ = id => document.getElementById(id);
+function numero(t) {
+  t = String(t || "").trim();
+  const m = /^https:\/\/www\.shom\.fr\/qr\/gan\/FR(\d{4,5}[A-Z]?)(?:[\/?#].*)?$/i.exec(t) || /^(\d{4,5}[A-Z]?)$/.exec(t);
+  return m ? m[1].toUpperCase() : "";
+}
+const suivant = e => { const m = /^(.*?)(\d+)$/.exec(e); return m ? m[1] + (+m[2] + 1) : e; };
+let flux = null, dern = "", dernT = 0;
+function fin() { if (flux) flux.getTracks().forEach(t => t.stop()); flux = null; $("ov").hidden = true; afficher(); }
+function prise(n) {
+  const now = Date.now(); if (n === dern && now - dernT < 4000) return; dern = n; dernT = now;
+  const ch = $("sch").value.trim(), em = $("se").value.trim();
+  if (!ch) { $("sst").textContent = "Indique d’abord la chemise."; return; }
+  ajouter({ carte: n, chemise: ch, emplacement: em, repere: "", a_jour_au: S.ajg || D.gan });
+  $("sst").textContent = `✓ Carte ${n} ajoutée (${ch} · ${em || "sans emplacement"})`; $("se").value = suivant(em);
+  if (navigator.vibrate) navigator.vibrate(80); sauver(); synchro();
+}
+async function scanner() {
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices) return alert("Scan non disponible sur ce navigateur.");
+  try { flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); }
+  catch (e) { return alert("Caméra refusée : autorise-la dans les réglages du navigateur."); }
+  const det = new BarcodeDetector({ formats: ["qr_code"] }), v = $("sv"), l = S.cartes[S.cartes.length - 1];
+  $("sch").value = l ? l.chemise : ""; $("se").value = l ? suivant(l.emplacement || "") : ""; $("sst").textContent = "Vise le QR code d’une carte.";
+  v.srcObject = flux; await v.play(); $("ov").hidden = false;
+  const tick = async () => { if (!flux) return;
+    try { for (const b of await det.detect(v)) { const n = numero(b.rawValue); if (n) prise(n); } } catch (e) {}
+    setTimeout(tick, 250); };
+  tick();
+}
+
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-o],[data-f],[data-u],[data-p],[data-n],[data-add],[data-bulk],[data-del],[data-notif],[data-rst]"); if (!t) return;
+  const t = ev.target.closest("[data-o],[data-f],[data-u],[data-p],[data-n],[data-add],[data-bulk],[data-del],[data-notif],[data-rst],[data-scan],[data-fin],[data-print]"); if (!t) return;
   const d = t.dataset, v = id => document.getElementById(id).value.trim();
+  if (d.print !== undefined) return window.print(); if (d.scan !== undefined) return scanner(); if (d.fin !== undefined) return fin();
   if (d.o !== undefined) { document.querySelectorAll("#c" + d.o + ",#l" + d.o).forEach(r => r.classList.toggle("open")); return; }
   if (d.p) { const c = (NV || D.gan) + +d.p; if (c <= D.gan && c % 100 >= 1 && c % 100 <= 52 && Math.floor(c / 100) === Math.floor(D.gan / 100)) NV = c === D.gan ? 0 : c; }
   if (d.n) S.neant[d.n] = !S.neant[d.n];
   if (d.f) S.faites[d.f] = { gan: D.gan, date: new Date().toISOString().slice(0, 10), par: S.nom };
   if (d.u) delete S.faites[d.u];
   if (d.add !== undefined) {
-    if (!/^\d{4,5}[A-Z]?$/.test(v("fc"))) return alert("Numéro de carte invalide : 4 ou 5 chiffres.");
+    const num = numero(v("fc")); if (!num) return alert("Numéro de carte invalide : 4 ou 5 chiffres, ou le lien d’un QR code.");
     if (!v("fch")) return alert("Indique la chemise.");
     S.ajg = parseInt(v("fg")) || D.gan;
-    ajouter({ carte: v("fc"), chemise: v("fch"), emplacement: v("fe"), repere: v("fr"), a_jour_au: S.ajg }); synchro();
+    ajouter({ carte: num, chemise: v("fch"), emplacement: v("fe"), repere: v("fr"), a_jour_au: S.ajg }); synchro();
   }
   if (d.bulk !== undefined) { S.ajg = parseInt(v("fg")) || D.gan; const L = lireListe(document.getElementById("bulk").value); if (!L.length) return alert("Aucune carte reconnue."); L.forEach(ajouter); synchro(); }
   if (d.del) { S.cartes = S.cartes.filter(c => c.carte !== d.del); synchro(); }
@@ -232,7 +283,7 @@ document.addEventListener("change", ev => {
 
 charger();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = d; afficher(); }).catch(() => { D = null; afficher(); });
+fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = nettoyer(d); afficher(); }).catch(() => { D = null; afficher(); });
 </script>
 </body>
 </html>
