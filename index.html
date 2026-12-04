@@ -3,233 +3,299 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3d5c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jnbF5o+LYw+BVOjLeYRGLIVVnFSfHRpeGhD+QQUYh7g='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0B2545">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gu3CeOldtsxZLZxOtSf7j31wRSVr0+yH4oFQHHSONw0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Suivi GAN</title>
+<title>Suivi des corrections GAN</title>
 <style>
-:root{--bg:#f6fafb;--card:#fff;--tx:#12232e;--mu:#5a6b77;--ln:#d3dfe5;--hd:#0b3d5c;--sh:#d3e8ef;
---ok:#1f7a5a;--n:#1c64b8;--w1:#a85f00;--w2:#b0207a;--w3:#6e0f4b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0)}
-@media(prefers-color-scheme:dark){:root{--bg:#0e171d;--card:#16222b;--tx:#e6eef2;--mu:#93a4b0;--ln:#2a3a46;--hd:#0b3d5c;--sh:#173441;
---ok:#4cc29a;--n:#6aa9f0;--w1:#f0a640;--w2:#ff6fb8;--w3:#ff4d9a}}
+:root{--navy-900:#0B2545;--navy-800:#13315C;--bathy-600:#1D63B8;--bathy-100:#EBF4FF;
+--bg-app:#F6F8FB;--surface:#FFFFFF;--border:#E2E8F0;--tx1:#0F172A;--tx2:#475569;--tx3:#64748B;
+--ok-t:#15803D;--ok-bg:#DCFCE7;--ok-b:#86EFAC;--ko-t:#DC2626;--ko-bg:#FEE2E2;--ko-b:#FCA5A5;--wa-t:#B45309;--wa-bg:#FEF3C7;--wa-b:#FDE68A;
+box-sizing:border-box;color-scheme:light}
 *{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
-header{background:var(--hd);color:#fff;padding:14px 16px 12px}
-h1{margin:0;font:600 1.2rem/1.2 Georgia,serif;letter-spacing:.01em}
-.scan{margin:0;padding:10px 16px;background:var(--sh);border-bottom:3px solid var(--hd);font-size:.9rem}
-.scan span{color:var(--mu)}
-.scan.bad{background:var(--w2);color:#fff;border-color:var(--w3)}.scan.bad span{color:#fff}
-nav{display:flex;gap:6px;padding:10px 12px 0;max-width:640px;margin:auto}
-nav button{flex:1;padding:10px 4px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
-nav button.on{background:var(--hd);color:#fff;border-color:var(--hd)}
-main{padding:8px 12px 24px;max-width:640px;margin:auto}
-h2{font:600 1.02rem Georgia,serif;margin:20px 2px 8px;color:var(--hd)}
-@media(prefers-color-scheme:dark){h2{color:var(--sh)}}
-.row{background:var(--card);border:1px solid var(--ln);border-radius:10px;margin-bottom:7px;overflow:hidden}
-.top{display:flex;align-items:center;gap:10px;padding:12px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.emp{font-size:.8rem;color:var(--mu);min-width:2.8rem}
-.num{font-weight:700;font-size:1.05rem;flex:1}
-.rep{font-size:.75rem;color:var(--ok);border:1px solid var(--ok);border-radius:5px;padding:0 5px;margin-left:6px;font-weight:500}
-.b{font-size:.78rem;font-weight:600;color:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.b.ok{background:var(--ok)}.b.n{background:var(--n)}.b.w1{background:var(--w1)}.b.w2{background:var(--w2)}.b.w3{background:var(--w3)}
-.det{display:none;padding:0 12px 12px;border-top:1px solid var(--ln)}
-.row.open .det{display:block}
-.det ul{margin:10px 0;padding-left:18px}
-button.act{width:100%;padding:12px;border:0;border-radius:9px;background:var(--hd);color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:6px}
-button.ok2{background:var(--ok)}
-button.sec{background:none;border:1px solid var(--ln);color:var(--mu);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;margin:6px 4px 0 0}
-input,textarea{width:100%;font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:9px;margin-bottom:6px}
-textarea{height:110px;font:13px monospace}
-.vide,.note{color:var(--mu);font-size:.9rem;margin:4px 2px}
-.fiche h3{margin:8px 0 4px;font:600 1.05rem Georgia,serif;text-decoration:underline}
-.box{border:2px solid var(--tx);text-align:center;font:700 1.5rem Georgia,serif;padding:8px;margin:8px 0}
-.nav2{display:flex;align-items:center;justify-content:space-between}
-.nav2 button{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer}
-.qui{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.9rem;margin:8px 0}
-.qui input,.tab input{border:0;border-bottom:1px solid var(--ln);border-radius:0;margin:0;padding:3px;background:transparent;font-size:.85rem}
+body{margin:0;background:var(--bg-app);color:var(--tx1);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:960px;margin:0 auto;padding:0 14px}
+header{background:var(--navy-900);color:#fff;padding:14px 0}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:44px;height:44px;border-radius:10px;flex:none}
+h1{margin:0;font-size:1.15rem;line-height:1.2;font-weight:700}
+.brand p{margin:2px 0 0;font-size:.78rem;color:#B7C6DD}
+.scan{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 12px;font-size:.84rem;display:flex;gap:9px;align-items:flex-start}
+.dot{width:9px;height:9px;border-radius:50%;background:#4ADE80;margin-top:6px;flex:none;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+.dot.bad{background:#F87171;box-shadow:0 0 0 3px rgba(248,113,113,.3)}
+.scan small{display:block;color:#B7C6DD}.scan .al{color:#FCA5A5;font-weight:600}
+nav{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;display:flex;gap:4px;margin:14px 0}
+nav button{flex:1;height:42px;border:0;border-radius:9px;background:none;color:var(--tx2);font:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+nav button:hover{background:#F1F5F9}nav button.on{background:var(--navy-900);color:#fff;font-weight:700}
+.cnt{background:var(--ko-t);color:#fff;border-radius:999px;font-size:.72rem;font-weight:700;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center}
+main{padding-bottom:30px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.04);margin-bottom:14px;overflow:hidden}
+.pad{padding:16px}
+h2{margin:0 0 4px;font-size:1.05rem;font-weight:700}
+.sub,.note{color:var(--tx3);font-size:.86rem;margin:2px 0 10px}
+.syn{display:flex;gap:14px;align-items:center;padding:16px}.syn.ko{border-color:var(--ko-b)}
+.syn p{margin:2px 0 0;color:var(--tx2)}
+.ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:1.2rem;flex:none}
+.ic.ok{background:var(--ok-bg);color:var(--ok-t)}.ic.ko{background:var(--ko-bg);color:var(--ko-t)}
+.chh{display:flex;justify-content:space-between;background:#F8FAFC;border-bottom:1px solid var(--border);padding:10px 16px;font-size:.9rem}
+.chh span{color:var(--tx3)}
+.rw+.rw{border-top:1px solid var(--border)}
+.rt{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.rt:hover{background:#FAFBFD}
+.emp{font:600 .8rem ui-monospace,Menlo,Consolas,monospace;background:var(--bathy-100);color:var(--bathy-600);border-radius:6px;padding:3px 8px;min-width:3rem;text-align:center}
+.cn{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.cn b{font-size:1.05rem}
+.rp{font-style:normal;font-size:.72rem;font-weight:700;color:var(--wa-t);background:var(--wa-bg);border:1px solid var(--wa-b);border-radius:5px;padding:0 6px}
+.cn small{flex-basis:100%;font-size:.78rem;font-weight:600}
+small.n{color:var(--bathy-600)}small.w1{color:var(--wa-t)}small.w2{color:var(--ko-t)}small.w3{color:#991B1B}
+.pill{font-size:.78rem;font-weight:700;border-radius:999px;padding:4px 11px;border:1px solid;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok-t);border-color:var(--ok-b)}.pill.ko{background:var(--ko-bg);color:var(--ko-t);border-color:var(--ko-b)}
+.dt{display:none;padding:0 16px 14px 16px;border-top:1px dashed var(--border);background:#FCFDFE}
+.rw.open .dt{display:block}.dt ul{margin:10px 0 4px;padding-left:18px}
+.btn{height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--navy-900);color:#fff;font:inherit;font-weight:700;cursor:pointer;width:100%}
+.btn:hover{background:var(--navy-800)}.btn.ok{background:var(--ok-t)}
+.btn.sec{background:#fff;color:var(--tx1);border:1px solid #CBD5E1}.btn.sec:hover{background:#F8FAFC}
+.btn.dg{background:#FFF5F5;color:var(--ko-t);border:1px solid var(--ko-b)}.btn.dg:hover{background:var(--ko-bg)}
+.btn.sm{height:34px;width:auto;font-size:.82rem;padding:0 12px;margin-top:8px}
+.lk{background:none;border:0;color:var(--bathy-600);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;padding:6px}
+.lk.rm{color:var(--tx3)}.lk.rm:hover{color:var(--ko-t)}
+input,select,textarea{width:100%;height:42px;font:inherit;background:#fff;color:var(--tx1);border:1px solid #CBD5E1;border-radius:8px;padding:0 12px}
+input:focus,select:focus{outline:0;border-color:var(--bathy-600);box-shadow:0 0 0 3px rgba(29,99,184,.15)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--tx2);margin-bottom:4px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.msg{margin:10px 0 0;font-size:.86rem;color:var(--tx2)}.msg.ok{color:var(--ok-t)}.msg.ko{color:var(--ko-t)}
+.li{border-top:1px solid var(--border)}.li:first-of-type{border-top:0}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 16px}
+.rcp{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:0 16px 12px;align-items:end}
+.rcp[hidden]{display:none}
+.ban{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #EF4444;border-radius:12px;box-shadow:0 4px 14px rgba(239,68,68,.15);padding:12px 14px;margin-bottom:14px;flex-wrap:wrap}
+.ban .ic{border-radius:10px;width:40px;height:40px}
+.ban div.tx{flex:1;min-width:200px}.ban b{display:block}.ban span.l{color:var(--tx2);font-size:.88rem}
+.ban .btn{width:auto;background:#EF4444;height:38px}.ban .btn:hover{background:#DC2626}
+.x{background:none;border:0;font-size:1.4rem;line-height:1;color:var(--tx3);cursor:pointer;padding:4px 8px}
+.box{display:inline-block;border:2px solid var(--navy-900);border-radius:10px;font-size:1.6rem;font-weight:800;padding:6px 22px;color:var(--navy-900)}
+.nv{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px 0 10px}
+.nv button{height:40px;width:44px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:var(--tx1);cursor:pointer;font-size:1rem}
+.qui{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;max-width:460px;margin:0 auto}.qui span{font-size:.9rem;color:var(--tx2);text-align:left}
 .tw{overflow-x:auto}
-.tab{border-collapse:collapse;min-width:620px;width:100%;font-size:.8rem}
-.tab th,.tab td{border:1px solid var(--mu);padding:5px 6px;text-align:center}
-.tab th{background:var(--sh)}
-.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px;font-weight:700}
-.chip{border:1px solid var(--ln);background:var(--card);color:var(--mu);border-radius:6px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
-.chip.n{background:#ffe600;color:#000;border-color:#ffe600;font-weight:700}
-.li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--ln)}.li b{flex:1}
+.tab{border-collapse:collapse;min-width:780px;width:100%;font-size:.84rem}
+.tab th{background:#F1F5F9;color:#334155;font-weight:700;text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+.tab td{padding:6px 10px;border-bottom:1px solid var(--border)}
+.tab input{height:34px;padding:0 8px;font-size:.84rem}
+.badge{display:inline-block;font-size:.8rem;font-weight:700;border-radius:999px;padding:4px 14px;background:var(--wa-bg);color:var(--wa-t);border:1px solid var(--wa-b);font-family:inherit}
+button.badge{cursor:pointer}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--border)}.sr:first-child{border-top:0}
+.qrc{display:flex;gap:14px;align-items:flex-start}
+.qri{width:44px;height:44px;border-radius:10px;background:var(--bathy-100);color:var(--bathy-600);display:grid;place-items:center;flex:none;font-size:1.3rem}
 [hidden]{display:none!important}
 #ov{position:fixed;inset:0;background:#000;z-index:9;display:flex;flex-direction:column}
 #ov video{flex:1;min-height:0;width:100%;object-fit:cover}
-.ovb{background:var(--card);padding:12px 14px calc(12px + env(safe-area-inset-bottom,0))}
-.ovb p{margin:0 0 8px;font-weight:600}
-.ovb .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media print{header,.scan,nav,.nav2 button,.chip:not(.n),.noprint{display:none!important}body{background:#fff;color:#000}.tab th,.tab td{border-color:#000}}
+.ovb{background:#fff;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0))}
+.ovb p{margin:0 0 8px;font-weight:700}.ovb .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+@media(max-width:520px){.rcp{grid-template-columns:1fr 1fr}.rcp .btn{grid-column:1/-1}}
+@media print{header,nav,.noprint,.ban{display:none!important}body{background:#fff}.card{border:0;box-shadow:none}.tab th,.tab td{border:1px solid #000}}
 </style>
 </head>
 <body>
-<header><h1>Suivi des corrections GAN</h1></header>
-<p class="scan" id="scan">Chargement…</p>
+<header><div class="wrap">
+  <div class="brand"><img src="icon-192.png" width="44" height="44" alt=""><div><h1>Suivi des corrections GAN</h1><p>Veille hydrographique &amp; portefeuille de cartes</p></div></div>
+  <div class="scan" id="scan"><span class="dot"></span><div>Chargement…</div></div>
+</div></header>
+<div class="wrap">
 <nav><button id="t-suivi" class="on">Suivi</button><button id="t-fiche">Fiche GAN</button><button id="t-cartes">Mes cartes</button></nav>
 <main id="app"></main>
+</div>
 <div id="ov" hidden><video id="sv" playsinline muted></video><div class="ovb"><p id="sst">Vise le QR code d’une carte.</p>
-<div class="g"><input id="sch" placeholder="Chemise"><input id="se" placeholder="Emplacement"></div><button class="act" data-fin>Terminer</button></div></div>
+<div class="g"><input id="sch" placeholder="Chemise"><input id="se" placeholder="Emplacement"></div><button class="btn" data-fin>Terminer</button></div></div>
+<input type="file" id="pf" accept="image/*" hidden>
+<script src="jsQR.js" defer></script>
 <script>
-const CFG = { API: "", VAPID: "" }; // notifications : adresse du service et clé publique (à renseigner)
+const CFG = { API: "", VAPID: "" }; // alertes en arrière-plan : adresse du service d’envoi et clé publique (à renseigner)
 const K = "suiviGAN.v1";
 let D = null, V = "suivi", NV = 0;
-let S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: false, ajg: 0 };
+let S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: false, notifGan: 0, bann: 0, ajg: 0 };
+const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pad = n => String(n).padStart(2, "0");
 const sem = g => Math.floor(g / 100) * 52 + (g % 100);
 const dm = d => d ? d.slice(8) + "/" + d.slice(5, 7) : "";
 const nat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const lib = g => `GAN ${pad(g % 100)}/${pad(Math.floor(g / 100))}`;
+const RE = /^\d{4,5}[A-Z]?$/;
 
-function charger() { try { const v = localStorage.getItem(K); if (v) S = Object.assign(S, JSON.parse(v)); } catch (e) {} S.cartes = (S.cartes || []).filter(c => c && /^\d{4,5}[A-Z]?$/.test(String(c.carte))).map(c => ({ carte: String(c.carte), chemise: String(c.chemise), emplacement: String(c.emplacement || ""), repere: String(c.repere || ""), a_jour_au: +c.a_jour_au || 0 })); }
+function charger() {
+  try { const v = localStorage.getItem(K); if (v) S = Object.assign(S, JSON.parse(v)); } catch (e) {}
+  S.cartes = (S.cartes || []).filter(c => c && RE.test(String(c.carte))).map(c => ({ carte: String(c.carte), chemise: String(c.chemise), emplacement: String(c.emplacement || ""), repere: String(c.repere || ""), a_jour_au: +c.a_jour_au || 0 }));
+}
 function sauver() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
-
 function nettoyer(d) {
   const ok = { gan: parseInt(d.gan) || 0, scan: typeof d.scan === "string" ? d.scan.slice(0, 25) : "", corrections: {} };
-  Object.keys(d.corrections || {}).forEach(k => { if (!/^\d{4,5}[A-Z]?$/.test(k)) return;
+  Object.keys(d.corrections || {}).forEach(k => { if (!RE.test(k)) return;
     ok.corrections[k] = (d.corrections[k] || []).filter(e => /^(\d{1,3}|Pub\.|Édit\.|Sup\.)$/.test(String(e.corr)) && /^\d{0,3}$/.test(String(e.avis || "")) && parseInt(e.gan) > 0)
       .map(e => ({ corr: String(e.corr), gan: parseInt(e.gan), avis: String(e.avis || ""), g: e.g === true })); });
   return ok;
-}
-function ligneScan() {
-  const el = document.getElementById("scan");
-  if (!D) { el.className = "scan bad"; el.textContent = "Données indisponibles : vérifie ta connexion."; return; }
-  const sc = D.scan ? new Date(D.scan) : null, j = sc ? Math.floor((Date.now() - sc) / 864e5) : 0;
-  const quand = sc ? sc.toLocaleDateString("fr-FR") + " à " + sc.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "date inconnue";
-  el.className = "scan" + (j > 2 ? " bad" : "");
-  el.innerHTML = `<b>Dernier GAN scanné : n° ${D.gan}</b> (semaine ${pad(D.gan % 100)}/${pad(Math.floor(D.gan / 100))})<br><span>Vérifié le ${quand}</span>` +
-    (j > 2 ? `<br><b>Aucun scan depuis ${j} jours : le robot est peut-être arrêté.</b>` : "");
 }
 
 function statut(c) {
   const base = (S.faites[c.carte] && S.faites[c.carte].gan) || c.a_jour_au || 0;
   const att = (D.corrections[c.carte] || []).filter(e => e.gan > base);
-  if (!att.length) return { att, k: "ok", t: "À jour", r: -1 };
+  if (!att.length) return { att, r: -1 };
   const r = sem(D.gan) - sem(Math.min(...att.map(e => e.gan)));
-  const e = r <= 0 ? ["n", "Nouvelle"] : r === 1 ? ["w1", "1 GAN de retard"] : r === 2 ? ["w2", "Dernier délai"] : ["w3", "Hors délai"];
-  return { att, k: e[0], t: e[1], r };
+  const e = r <= 0 ? ["n", "Nouvelle correction"] : r === 1 ? ["w1", "1 GAN de retard"] : r === 2 ? ["w2", "Dernier délai"] : ["w3", "Hors délai"];
+  return { att, r, k: e[0], t: e[1] };
+}
+const aCorriger = () => S.cartes.map(c => [c, statut(c)]).filter(([, s]) => s.r >= 0);
+
+function entete() {
+  const el = $("scan");
+  if (!D) { el.innerHTML = `<span class="dot bad"></span><div>Données indisponibles : vérifie ta connexion.</div>`; return; }
+  const sc = D.scan ? new Date(D.scan) : null, j = sc ? Math.floor((Date.now() - sc) / 864e5) : 0;
+  const q = sc ? sc.toLocaleDateString("fr-FR") + " à " + sc.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "date inconnue";
+  el.innerHTML = `<span class="dot${j > 2 ? " bad" : ""}"></span><div><b>Dernier GAN scanné : n° ${D.gan}</b> (semaine ${pad(D.gan % 100)}/${pad(Math.floor(D.gan / 100))})<small>Vérifié le ${q}</small>` +
+    (j > 2 ? `<small class="al">Aucun scan depuis ${j} jours : le robot est peut-être arrêté.</small>` : "") + `</div>`;
 }
 
-function ligne(c, s, p) {
-  const lib = e => ({ "Édit.": "Nouvelle édition : remplacer la carte", "Sup.": "Carte supprimée", "Pub.": "Nouvelle publication" }[e.corr]
-    || `Correction n° ${e.corr}${e.g ? "G" : ""}`) + ` — GAN ${e.gan}` + (e.avis ? `, avis ${pad(e.gan % 100)}${e.avis}` : "");
-  return `<div class="row" id="${p}${c.carte}"><button class="top" data-o="${c.carte}">
-    <span class="emp">${esc(c.emplacement || "")}</span>
-    <span class="num">${c.carte}${c.repere ? `<span class="rep">${esc(c.repere)}</span>` : ""}</span>
-    <span class="b ${s.k}">${s.t}</span></button>
-    <div class="det">${s.att.length ? `<ul>${s.att.map(e => `<li>${lib(e)}</li>`).join("")}</ul><button class="act ok2" data-f="${c.carte}">Corrigée ✓</button>`
-      : `<p class="vide">Aucune correction en attente.</p>`}
-      ${S.faites[c.carte] ? `<button class="sec" data-u="${c.carte}">Annuler « corrigée »</button>` : ""}</div></div>`;
+function banniere() {
+  if (S.bann === D.gan) return "";
+  const nv = aCorriger().filter(([c]) => (D.corrections[c.carte] || []).some(e => e.gan === D.gan)).map(([c]) => c);
+  if (!nv.length) return "";
+  return `<div class="ban"><span class="ic ko" style="border-radius:10px">✕</span><div class="tx"><b>Corrections détectées — ${lib(D.gan)}</b><span class="l">${nv.length} carte${nv.length > 1 ? "s" : ""} : ${nv.map(c => c.carte).join(", ")}</span></div>
+    <button class="btn" data-go>Voir les corrections</button><button class="x" data-x aria-label="Fermer">×</button></div>`;
+}
+
+function ligne(c, s) {
+  const ko = s.r >= 0;
+  const t = e => ({ "Édit.": "Nouvelle édition : remplacer la carte", "Sup.": "Carte supprimée", "Pub.": "Nouvelle publication" }[e.corr]
+    || `Correction n° ${e.corr}${e.g ? "G" : ""}`) + ` — ${lib(e.gan)}` + (e.avis ? `, avis ${pad(e.gan % 100)}${e.avis}` : "");
+  return `<div class="rw" id="c${c.carte}"><button class="rt" data-o="${c.carte}"><span class="emp">${esc(c.emplacement || "–")}</span>
+    <span class="cn"><b>${c.carte}</b>${c.repere ? `<i class="rp">${esc(c.repere)}</i>` : ""}${ko ? `<small class="${s.k}">${s.t}</small>` : ""}</span>
+    <span class="pill ${ko ? "ko" : "ok"}">${ko ? "✕ À corriger" : "✓ À jour"}</span></button>
+    <div class="dt">${ko ? `<ul>${s.att.map(e => `<li>${t(e)}</li>`).join("")}</ul><button class="btn ok sm" data-f="${c.carte}">Corrigée ✓</button>`
+      : `<p class="note">Aucune correction en attente.</p>`}${S.faites[c.carte] ? ` <button class="btn sec sm" data-u="${c.carte}">Annuler « corrigée »</button>` : ""}</div></div>`;
 }
 
 function vueSuivi() {
-  const st = S.cartes.map(c => [c, statut(c)]).sort((a, b) => nat(a[0].emplacement, b[0].emplacement));
-  const af = st.filter(([, s]) => s.r >= 0).sort((a, b) => b[1].r - a[1].r);
-  let h = `<h2>À corriger (${af.length})</h2>` + (af.length ? af.map(([c, s]) => ligne(c, s, "c")).join("") : `<p class="vide">Tout est à jour.</p>`);
+  const st = S.cartes.map(c => [c, statut(c)]), nb = st.filter(([, s]) => s.r >= 0);
+  const nouv = nb.filter(([c]) => (D.corrections[c.carte] || []).some(e => e.gan === D.gan)).map(([c]) => c.carte), anc = nb.map(([c]) => c.carte).filter(x => !nouv.includes(x));
+  let h = nb.length ? `<div class="card syn ko"><span class="ic ko">✕</span><div><h2>À corriger (${nb.length})</h2><p>${nouv.length ? `Concernées par le dernier GAN (n° ${D.gan}) : ${nouv.join(", ")}.` : ""}${anc.length ? ` Corrections plus anciennes en attente : ${anc.join(", ")}.` : ""}</p></div></div>`
+    : `<div class="card syn"><span class="ic ok">✓</span><div><h2>À corriger (0)</h2><p>Tout est à jour</p></div></div>`;
   [...new Set(S.cartes.map(c => c.chemise))].sort(nat).forEach(ch => {
-    h += `<h2>Chemise ${esc(ch)}</h2>` + st.filter(([c]) => c.chemise === ch).map(([c, s]) => ligne(c, s, "l")).join("");
+    const L = st.filter(([c]) => c.chemise === ch).sort((a, b) => nat(a[0].emplacement, b[0].emplacement));
+    h += `<section class="card"><div class="chh"><b>Chemise ${esc(ch)}</b><span>${L.length} carte${L.length > 1 ? "s" : ""}</span></div>${L.map(([c, s]) => ligne(c, s)).join("")}</section>`;
   });
   return h;
 }
 
 const SECTIONS = ["Instructions nautiques", "Autres ouvrages", "Avis spéciaux", "Modifications aux collections"];
 function vueFiche() {
-  const n = NV || D.gan, an = Math.floor(n / 100), L = [];
+  const n = NV || D.gan, L = [];
   S.cartes.forEach(c => (D.corrections[c.carte] || []).filter(e => e.gan === n).forEach(e => {
     const f = S.faites[c.carte];
     L.push({ c, e, avis: pad(n % 100) + e.avis, fait: !!(f && f.gan >= n), f });
   }));
   L.sort((a, b) => (+a.avis || 0) - (+b.avis || 0) || nat(a.c.carte, b.c.carte));
-  const inp = k => `<input data-k="${k}" value="${esc(S.champs[k] || "")}">`;
-  let h = `<div class="fiche"><h3>Tableau d’enregistrement des GAN</h3><div class="box">GAN ${pad(n % 100)}/${pad(an)}</div>
-    <div class="nav2 noprint"><button data-p="-1">◀</button><span>${n === D.gan ? "Dernier GAN" : "GAN " + n}</span><button data-p="1">▶</button></div>
-    <div class="qui"><span>Enregistré par :</span><input id="nom" value="${esc(S.nom)}"><span>Vérifié par :</span><input id="ver" value="${esc(S.verif)}"></div>
-    <div class="sec"><span>➔ Cartes :</span></div><div class="tw"><table class="tab">
+  const inp = (k, d) => `<input data-k="${k}" value="${esc(k in S.champs ? S.champs[k] : d || "")}">`;
+  let h = `<div class="card pad" style="text-align:center"><h2>Tableau d’enregistrement des GAN</h2>
+    <div class="nv noprint"><button data-p="-1" aria-label="Précédent">◀</button><span class="box">${lib(n)}</span><button data-p="1" aria-label="Suivant">▶</button></div>
+    <p class="note">${n === D.gan ? "Dernier GAN" : "GAN " + n}</p>
+    <div class="qui"><span>Enregistré par :</span><input id="nom" value="${esc(S.nom)}"><span>Vérifié par :</span><input id="ver" value="${esc(S.verif)}"></div></div>
+    <div class="card"><div class="sr"><b>→ Cartes :</b></div><div class="tw"><table class="tab">
     <tr><th>Chemise</th><th>Carte</th><th>Avis</th><th>Correction</th><th>Date</th><th>Correcteur</th><th>Vérificateur</th><th>Observations</th></tr>`;
   h += L.length ? L.map(r => { const k = n + "|" + r.c.carte + "|" + r.e.corr;
     return `<tr><td>${esc(r.c.chemise)}</td><td><b>${r.c.carte}</b></td><td>${r.avis}</td><td>${r.e.corr}${r.e.g ? "G" : ""}</td>
-      <td>${r.fait ? dm(r.f.date) : (r.c.a_jour_au >= n ? "fait" : "")}</td><td>${r.fait ? esc(r.f.par || "") : ""}</td><td>${inp(k + "|v")}</td><td>${inp(k + "|o")}</td></tr>`; }).join("")
-    : `<tr><td colspan="8"><span class="chip n">NÉANT</span></td></tr>`;
-  h += `</table></div>`;
+      <td>${r.fait ? dm(r.f.date) : r.c.a_jour_au >= n ? "fait" : ""}</td><td>${inp(k + "|c", r.fait ? (r.f.par || S.nom) : "")}</td>
+      <td>${inp(k + "|v", r.fait ? S.verif : "")}</td><td>${inp(k + "|o")}</td></tr>`; }).join("")
+    : `<tr><td colspan="8" style="text-align:center;padding:18px"><span class="badge">NÉANT</span></td></tr>`;
+  h += `</table></div></div><div class="card">`;
   SECTIONS.forEach((t, i) => { const k = n + "|" + i, v = S.neant[k];
-    h += `<div class="sec"><span>➔ ${t} :</span><button class="chip ${v ? "n" : ""}" data-n="${k}">${v ? "NÉANT" : "À renseigner"}</button></div>`; });
-  return h + `<p class="note noprint">Les sections hors cartes se renseignent à la main : l’appli ne les contrôle pas.</p>
-    <button class="sec chip noprint" data-print>Imprimer / PDF</button></div>`;
+    h += `<div class="sr"><span>→ ${t}</span><button class="badge" data-n="${k}">${v ? "NÉANT" : "À renseigner"}</button></div>`; });
+  return h + `</div><p class="note noprint">Les rubriques hors cartes se renseignent à la main : l’appli ne les contrôle pas.</p>
+    <button class="btn sec noprint" style="width:auto" data-print>🖨 Imprimer / PDF</button>`;
 }
 
 function vueCartes() {
-  const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
-  const cam = "BarcodeDetector" in window && !!navigator.mediaDevices;
-  let h = `<h2>Scanner les QR codes</h2>` + (cam ? `<p class="note">Chaque carte du classeur a son QR code : vise-les l’un après l’autre, la chemise et l’emplacement se remplissent tout seuls.</p><button class="act" data-scan>Scanner avec l’appareil photo</button>`
-    : `<p class="note">Le scan dans l’appli fonctionne sur Android (Chrome, Samsung Internet). Sur iPhone : scanne le QR code avec l’appareil photo, copie le lien de la page qui s’ouvre, puis colle-le dans « N° de carte » ci-dessous.</p>`);
-  h += `<h2>Ajouter une carte</h2>
-    <input id="fc" placeholder="N° de carte ou lien du QR code" inputmode="numeric"><input id="fch" placeholder="Chemise (ex. 80)" value="${esc(S.cartes.length ? S.cartes[S.cartes.length - 1].chemise : "")}">
-    <input id="fe" placeholder="Emplacement (ex. 2-10)"><input id="fr" placeholder="Repère (facultatif)">
-    <input id="fg" inputmode="numeric" value="${S.ajg || D.gan}" aria-label="À jour jusqu’au GAN">
-    <p class="note">La dernière case : ta carte est à jour jusqu’à ce GAN. Les corrections plus récentes apparaîtront comme à faire.</p>
-    <button class="act" data-add>Ajouter la carte</button>
-    <h2>Coller une liste</h2><p class="note">Une carte par ligne : chemise;emplacement;carte;repère</p>
-    <textarea id="bulk" placeholder="80;2-10;7205;"></textarea><button class="act" data-bulk>Importer la liste</button>
-    <h2>Mes cartes (${S.cartes.length})</h2>`;
-  h += S.cartes.length ? [...S.cartes].sort((a, b) => nat(a.chemise, b.chemise) || nat(a.emplacement, b.emplacement)).map(c =>
-    `<div class="li"><span class="emp">${esc(c.chemise)} · ${esc(c.emplacement || "")}</span><b>${c.carte}${c.repere ? " (" + esc(c.repere) + ")" : ""}</b><button class="sec" data-del="${c.carte}">Retirer</button></div>`).join("")
-    : `<p class="vide">Aucune carte : ajoute la première ci-dessus.</p>`;
-  h += `<h2>Notifications</h2><p class="note">Tes cartes restent sur ce téléphone.${CFG.API ? " Si tu actives les notifications, leurs numéros (sans nom) sont transmis au service qui t’alerte." : ""}</p>`;
-  if (!CFG.API) h += `<p class="note">Les notifications ne sont pas activées sur cette installation.</p>`;
-  else {
-    if (ios) h += `<p class="note">Sur iPhone : touche Partager, puis « Sur l’écran d’accueil », ouvre l’appli depuis son icône, puis reviens ici.</p>`;
-    h += S.notif ? `<p class="note">Notifications actives ✓</p>` : `<button class="act" data-notif>Activer les notifications</button>`;
-  }
-  return h + `<button class="sec" data-rst>Effacer mes cartes et mes validations</button>`;
+  const cam = "BarcodeDetector" in window || !!window.jsQR, l = S.cartes[S.cartes.length - 1];
+  const chs = [...new Set(S.cartes.map(c => c.chemise))].sort(nat);
+  let h = `<div class="card pad"><div class="qrc"><span class="qri">▦</span><div><h2>Scanner les QR codes</h2>
+    <p class="sub">Chaque carte du classeur porte un QR code : scanne-le en direct ou importe une photo.</p></div></div>
+    <div class="acts"><button class="btn" data-scan>Scanner avec l’appareil photo</button><button class="btn sec" data-photo>Importer une photo de QR code</button></div>
+    <p class="msg" id="qrm">${cam ? "" : "Lecture non disponible sur ce navigateur : copie le lien du QR code et colle-le dans « N° de carte » ci-dessous."}</p></div>
+    <div class="card pad"><h2>Ajouter une carte</h2><div class="grid">
+    <div><label for="fc">N° de carte ou lien du QR code</label><input id="fc" placeholder="Ex. 7205"></div>
+    <div><label for="fch">Chemise</label><input id="fch" list="chs" value="${esc(l ? l.chemise : "")}"></div>
+    <div><label for="fe">Emplacement (ex. 2-10)</label><input id="fe"></div>
+    <div><label for="fr">Repère (facultatif)</label><input id="fr"></div>
+    <div><label for="fg">Dernier GAN validé</label><input id="fg" inputmode="numeric" value="${S.ajg || D.gan}"></div></div>
+    <p class="note">Les corrections parues après ce GAN apparaîtront comme à faire.</p><button class="btn" data-add>Ajouter la carte</button></div>
+    <datalist id="chs">${chs.map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+    <div class="card"><div class="sr"><h2 style="margin:0">Mes cartes (${S.cartes.length})</h2></div>`;
+  h += S.cartes.length ? [...S.cartes].sort((a, b) => nat(a.chemise, b.chemise) || nat(a.emplacement, b.emplacement)).map(c => `<div class="li"><div class="lr">
+    <span class="emp">${esc(c.emplacement || "–")}</span><span class="cn"><b>${c.carte}</b>${c.repere ? `<i class="rp">${esc(c.repere)}</i>` : ""}<small style="color:var(--tx3)">Chemise ${esc(c.chemise)}</small></span>
+    <button class="lk" data-rc="${c.carte}">Reclasser</button><button class="lk rm" data-del="${c.carte}">Retirer</button></div>
+    <div class="rcp" id="rcp-${c.carte}" hidden><div><label>Chemise</label><input id="rcch-${c.carte}" list="chs" value="${esc(c.chemise)}"></div>
+    <div><label>Emplacement</label><input id="rce-${c.carte}" value="${esc(c.emplacement)}"></div><button class="btn sm" style="margin:0" data-rcv="${c.carte}">Valider</button></div></div>`).join("")
+    : `<p class="note" style="padding:0 16px 14px">Aucune carte : ajoute la première ci-dessus.</p>`;
+  const act = S.notif && "Notification" in window && Notification.permission === "granted";
+  h += `</div><div class="card pad"><h2>Notifications &amp; réinitialisation</h2><p class="sub">Tes cartes restent stockées sur cet appareil.${CFG.API ? " Si tu actives les alertes, leurs numéros (sans nom) sont transmis au service d’envoi." : ""}</p>
+    <p class="msg ${act ? "ok" : ""}">${act ? "Notifications actives ✓ " + (CFG.API ? "" : "(elles s’affichent à l’ouverture de l’appli)") : "Notifications désactivées."}</p>
+    ${act ? "" : `<button class="btn" style="margin-top:10px" data-notif>Activer les notifications</button>`}
+    <button class="btn dg" style="margin-top:10px" data-rst>Effacer mes cartes et mes validations</button></div>`;
+  return h;
 }
 
 function afficher() {
-  ligneScan();
-  const app = document.getElementById("app");
+  entete();
+  const app = $("app");
   if (!D) { app.innerHTML = ""; return; }
   if (!S.cartes.length) V = "cartes";
-  ["suivi", "fiche", "cartes"].forEach(v => document.getElementById("t-" + v).classList.toggle("on", v === V));
-  app.innerHTML = V === "fiche" ? vueFiche() : V === "cartes" ? vueCartes() : vueSuivi();
+  const nb = S.cartes.length ? aCorriger().length : 0;
+  $("t-suivi").innerHTML = "Suivi" + (nb ? `<span class="cnt">${nb}</span>` : "");
+  ["suivi", "fiche", "cartes"].forEach(v => $("t-" + v).classList.toggle("on", v === V));
+  app.innerHTML = (S.cartes.length ? banniere() : "") + (V === "fiche" ? vueFiche() : V === "cartes" ? vueCartes() : vueSuivi());
   const h = location.hash.slice(1);
-  if (V === "suivi" && h) { const el = document.getElementById("c" + h) || document.getElementById("l" + h); if (el) { el.classList.add("open"); el.scrollIntoView(); } }
+  if (V === "suivi" && h) { const el = $("c" + h); if (el) { el.classList.add("open"); el.scrollIntoView(); } }
 }
 
-function ajouter(c) {
-  S.cartes = S.cartes.filter(x => x.carte !== c.carte); S.cartes.push(c);
-}
-function lireListe(t) {
-  t = t.trim(); if (!t) return [];
-  if (t[0] === "[") { try { return JSON.parse(t).map(x => ({ carte: String(x.carte), chemise: String(x.chemise), emplacement: String(x.emplacement || ""), repere: String(x.repere || ""), a_jour_au: +x.a_jour_au || D.gan })).filter(c => /^\d{4,5}[A-Z]?$/.test(c.carte)); } catch (e) { return []; } }
-  return t.split(/\r?\n/).map(l => l.split(";").map(x => x.trim())).filter(p => /^\d{4,5}[A-Z]?$/.test(p[2] || ""))
-    .map(p => ({ chemise: p[0], emplacement: p[1], carte: p[2], repere: p[3] || "", a_jour_au: S.ajg || D.gan }));
-}
-
-function b64(s) { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); }
-async function synchro() {
-  if (!S.notif || !CFG.API) return;
-  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
-    await fetch(CFG.API + "/abonner", { method: "POST", body: JSON.stringify({ sub: sub.toJSON(), cartes: S.cartes.map(c => c.carte) }) }); } catch (e) {}
-}
-async function activerNotifs() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return alert("Ce navigateur ne gère pas les notifications. Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil.");
-  if (await Notification.requestPermission() !== "granted") return alert("Notifications refusées : autorise-les dans les réglages du téléphone.");
-  try { const reg = await navigator.serviceWorker.ready;
-    await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.VAPID) });
-    S.notif = true; sauver(); await synchro(); afficher(); } catch (e) { alert("Activation impossible : " + e.message); }
-}
-
-const $ = id => document.getElementById(id);
+function ajouter(c) { S.cartes = S.cartes.filter(x => x.carte !== c.carte); S.cartes.push(c); }
 function numero(t) {
   t = String(t || "").trim();
   const m = /^https:\/\/www\.shom\.fr\/qr\/gan\/FR(\d{4,5}[A-Z]?)(?:[\/?#].*)?$/i.exec(t) || /^(\d{4,5}[A-Z]?)$/.exec(t);
   return m ? m[1].toUpperCase() : "";
 }
 const suivant = e => { const m = /^(.*?)(\d+)$/.exec(e); return m ? m[1] + (+m[2] + 1) : e; };
+
+async function lire(src) {   // lit les QR codes d’une image ou d’une vidéo
+  if ("BarcodeDetector" in window) return (await new BarcodeDetector({ formats: ["qr_code"] }).detect(src)).map(b => b.rawValue);
+  if (window.jsQR) {
+    const w0 = src.videoWidth || src.width, h0 = src.videoHeight || src.height, k = Math.min(1, 1400 / Math.max(w0, h0));
+    const cv = document.createElement("canvas"); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+    const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(src, 0, 0, cv.width, cv.height);
+    const d = cx.getImageData(0, 0, cv.width, cv.height), q = window.jsQR(d.data, d.width, d.height);
+    return q ? [q.data] : [];
+  }
+  throw new Error("none");
+}
+async function photo(f) {
+  const m = $("qrm"); if (!m || !f) return;
+  m.className = "msg"; m.textContent = "Analyse de l’image…";
+  try {
+    const codes = await lire(await createImageBitmap(f)), nums = [...new Set(codes.map(numero).filter(Boolean))];
+    if (!nums.length) { m.className = "msg ko"; m.textContent = codes.length ? "QR code lu, mais ce n’est pas celui d’une carte du Shom." : "Aucun QR code lisible sur cette image. Essaie une photo plus nette et mieux cadrée."; return; }
+    $("fc").value = nums[0]; m.className = "msg ok";
+    m.textContent = nums.length > 1 ? `${nums.length} QR codes lus (${nums.join(", ")}). Le premier est pré-rempli : complète la chemise et l’emplacement, puis ajoute-le.` : `Carte ${nums[0]} lue : complète la chemise et l’emplacement, puis ajoute-la.`;
+  } catch (e) { m.className = "msg ko"; m.textContent = e.message === "none" ? "Ce navigateur ne sait pas lire un QR code sur une image : copie le lien du QR code et colle-le dans « N° de carte »." : "Image illisible : choisis un fichier image valide."; }
+  $("pf").value = "";
+}
+
 let flux = null, dern = "", dernT = 0;
 function fin() { if (flux) flux.getTracks().forEach(t => t.stop()); flux = null; $("ov").hidden = true; afficher(); }
 function prise(n) {
@@ -241,49 +307,80 @@ function prise(n) {
   if (navigator.vibrate) navigator.vibrate(80); sauver(); synchro();
 }
 async function scanner() {
-  if (!("BarcodeDetector" in window) || !navigator.mediaDevices) return alert("Scan non disponible sur ce navigateur.");
+  if (!("BarcodeDetector" in window) && !window.jsQR) return alert("Scan non disponible sur ce navigateur.");
   try { flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); }
   catch (e) { return alert("Caméra refusée : autorise-la dans les réglages du navigateur."); }
-  const det = new BarcodeDetector({ formats: ["qr_code"] }), v = $("sv"), l = S.cartes[S.cartes.length - 1];
+  const v = $("sv"), l = S.cartes[S.cartes.length - 1];
   $("sch").value = l ? l.chemise : ""; $("se").value = l ? suivant(l.emplacement || "") : ""; $("sst").textContent = "Vise le QR code d’une carte.";
   v.srcObject = flux; await v.play(); $("ov").hidden = false;
   const tick = async () => { if (!flux) return;
-    try { for (const b of await det.detect(v)) { const n = numero(b.rawValue); if (n) prise(n); } } catch (e) {}
-    setTimeout(tick, 250); };
+    try { for (const r of await lire(v)) { const n = numero(r); if (n) prise(n); } } catch (e) {}
+    setTimeout(tick, 300); };
   tick();
 }
 
+function b64(s) { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); }
+async function synchro() {
+  if (!S.notif || !CFG.API || !("serviceWorker" in navigator)) return;
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
+    await fetch(CFG.API + "/abonner", { method: "POST", body: JSON.stringify({ sub: sub.toJSON(), cartes: S.cartes.map(c => c.carte) }) }); } catch (e) {}
+}
+async function notifLocale() {
+  if (!S.notif || !D || !S.cartes.length || !("Notification" in window) || Notification.permission !== "granted" || S.notifGan === D.gan) return;
+  const nv = aCorriger().filter(([c]) => (D.corrections[c.carte] || []).some(e => e.gan === D.gan)).map(([c]) => c.carte);
+  try { const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification("Suivi des corrections GAN — " + lib(D.gan), { body: nv.length ? "À corriger : " + nv.join(", ") : "Tout est à jour", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } });
+    S.notifGan = D.gan; sauver(); } catch (e) {}
+}
+async function activerNotifs() {
+  if (!("Notification" in window)) return alert("Ce navigateur ne gère pas les notifications. Sur iPhone, ajoute d’abord l’appli à l’écran d’accueil.");
+  if (await Notification.requestPermission() !== "granted") return alert("Notifications refusées : autorise-les dans les réglages du navigateur.");
+  S.notif = true; S.notifGan = 0; sauver();
+  if (CFG.API && CFG.VAPID && "PushManager" in window) { try { const reg = await navigator.serviceWorker.ready;
+    await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.VAPID) }); await synchro(); } catch (e) {} }
+  afficher(); notifLocale();
+}
+
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-o],[data-f],[data-u],[data-p],[data-n],[data-add],[data-bulk],[data-del],[data-notif],[data-rst],[data-scan],[data-fin],[data-print]"); if (!t) return;
-  const d = t.dataset, v = id => document.getElementById(id).value.trim();
-  if (d.print !== undefined) return window.print(); if (d.scan !== undefined) return scanner(); if (d.fin !== undefined) return fin();
-  if (d.o !== undefined) { document.querySelectorAll("#c" + d.o + ",#l" + d.o).forEach(r => r.classList.toggle("open")); return; }
+  const t = ev.target.closest("[data-o],[data-f],[data-u],[data-p],[data-n],[data-add],[data-del],[data-rc],[data-rcv],[data-notif],[data-rst],[data-scan],[data-photo],[data-fin],[data-print],[data-x],[data-go]"); if (!t) return;
+  const d = t.dataset, v = id => $(id).value.trim();
+  if (d.print !== undefined) return window.print();
+  if (d.scan !== undefined) return scanner();
+  if (d.fin !== undefined) return fin();
+  if (d.photo !== undefined) return $("pf").click();
+  if (d.notif !== undefined) return activerNotifs();
+  if (d.o !== undefined) { $("c" + d.o).classList.toggle("open"); return; }
+  if (d.rc !== undefined) { const p = $("rcp-" + d.rc); p.hidden = !p.hidden; return; }
   if (d.p) { const c = (NV || D.gan) + +d.p; if (c <= D.gan && c % 100 >= 1 && c % 100 <= 52 && Math.floor(c / 100) === Math.floor(D.gan / 100)) NV = c === D.gan ? 0 : c; }
   if (d.n) S.neant[d.n] = !S.neant[d.n];
   if (d.f) S.faites[d.f] = { gan: D.gan, date: new Date().toISOString().slice(0, 10), par: S.nom };
   if (d.u) delete S.faites[d.u];
+  if (d.x !== undefined) S.bann = D.gan;
+  if (d.go !== undefined) { S.bann = D.gan; V = "suivi"; }
   if (d.add !== undefined) {
     const num = numero(v("fc")); if (!num) return alert("Numéro de carte invalide : 4 ou 5 chiffres, ou le lien d’un QR code.");
     if (!v("fch")) return alert("Indique la chemise.");
     S.ajg = parseInt(v("fg")) || D.gan;
     ajouter({ carte: num, chemise: v("fch"), emplacement: v("fe"), repere: v("fr"), a_jour_au: S.ajg }); synchro();
   }
-  if (d.bulk !== undefined) { S.ajg = parseInt(v("fg")) || D.gan; const L = lireListe(document.getElementById("bulk").value); if (!L.length) return alert("Aucune carte reconnue."); L.forEach(ajouter); synchro(); }
+  if (d.rcv !== undefined) { const ch = v("rcch-" + d.rcv); if (!ch) return alert("Indique la chemise.");
+    const c = S.cartes.find(x => x.carte === d.rcv); if (c) { c.chemise = ch; c.emplacement = v("rce-" + d.rcv); } }
   if (d.del) { S.cartes = S.cartes.filter(c => c.carte !== d.del); synchro(); }
-  if (d.notif !== undefined) return activerNotifs();
-  if (d.rst !== undefined) { if (!confirm("Effacer toutes tes cartes et validations de ce téléphone ?")) return; S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: S.notif, ajg: 0 }; }
+  if (d.rst !== undefined) { if (!confirm("Effacer toutes tes cartes et validations de cet appareil ?")) return;
+    S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: S.notif, notifGan: 0, bann: 0, ajg: 0 }; }
   sauver(); afficher();
 });
 document.addEventListener("change", ev => {
   const t = ev.target;
+  if (t.id === "pf") return photo(t.files[0]);
   if (t.id === "nom") S.nom = t.value; else if (t.id === "ver") S.verif = t.value; else if (t.dataset.k) S.champs[t.dataset.k] = t.value; else return;
   sauver();
 });
-["suivi", "fiche", "cartes"].forEach(v => document.getElementById("t-" + v).onclick = () => { V = v; afficher(); });
+["suivi", "fiche", "cartes"].forEach(v => $("t-" + v).onclick = () => { V = v; afficher(); });
 
 charger();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = nettoyer(d); afficher(); }).catch(() => { D = null; afficher(); });
+fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = nettoyer(d); afficher(); notifLocale(); }).catch(() => { D = null; afficher(); });
 </script>
 </body>
 </html>
