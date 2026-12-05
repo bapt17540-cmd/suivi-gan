@@ -18,14 +18,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pdfplumber==0.11.10
-      - name: Lire le GAN et notifier
+      - name: Lire le GAN et notifier (ntfy)
         env:
           CARTES: ${{ secrets.CARTES }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python gan.py
+      - name: Alertes en arrière-plan (appli)
+        continue-on-error: true
+        env:
+          PUSH_API: ${{ vars.PUSH_API }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+        run: python push.py
       - name: Publier les données
         run: |
           git config user.name "suivi-gan"
           git config user.email "suivi-gan@users.noreply.github.com"
-          git add etat.json corrections.json
+          git add etat.json corrections.json push_etat.json
           git diff --cached --quiet || (git commit -m "Scan GAN" && git push)
