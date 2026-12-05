@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B2545">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gu3CeOldtsxZLZxOtSf7j31wRSVr0+yH4oFQHHSONw0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gZ2WGOh1NucX5QGBmcfveFm9vlYemue3Gqrnv7jgWFo='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -117,9 +117,10 @@ button.badge{cursor:pointer}
 <div id="ov" hidden><video id="sv" playsinline muted></video><div class="ovb"><p id="sst">Vise le QR code d’une carte.</p>
 <div class="g"><input id="sch" placeholder="Chemise"><input id="se" placeholder="Emplacement"></div><button class="btn" data-fin>Terminer</button></div></div>
 <input type="file" id="pf" accept="image/*" hidden>
+<script src="config.js"></script>
 <script src="jsQR.js" defer></script>
 <script>
-const CFG = { API: "", VAPID: "" }; // alertes en arrière-plan : adresse du service d’envoi et clé publique (à renseigner)
+const CFG = window.CFG || { API: "", VAPID: "" }; // réglé dans config.js
 const K = "suiviGAN.v1";
 let D = null, V = "suivi", NV = 0;
 let S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: false, notifGan: 0, bann: 0, ajg: 0 };
@@ -246,7 +247,7 @@ function vueCartes() {
     : `<p class="note" style="padding:0 16px 14px">Aucune carte : ajoute la première ci-dessus.</p>`;
   const act = S.notif && "Notification" in window && Notification.permission === "granted";
   h += `</div><div class="card pad"><h2>Notifications &amp; réinitialisation</h2><p class="sub">Tes cartes restent stockées sur cet appareil.${CFG.API ? " Si tu actives les alertes, leurs numéros (sans nom) sont transmis au service d’envoi." : ""}</p>
-    <p class="msg ${act ? "ok" : ""}">${act ? "Notifications actives ✓ " + (CFG.API ? "" : "(elles s’affichent à l’ouverture de l’appli)") : "Notifications désactivées."}</p>
+    <p class="msg ${act ? "ok" : ""}">${act ? "Notifications actives ✓ " + (CFG.API ? "(alertes même appli fermée)" : "(à l’ouverture de l’appli)") : "Notifications désactivées."}</p>
     ${act ? "" : `<button class="btn" style="margin-top:10px" data-notif>Activer les notifications</button>`}
     <button class="btn dg" style="margin-top:10px" data-rst>Effacer mes cartes et mes validations</button></div>`;
   return h;
@@ -325,6 +326,12 @@ async function synchro() {
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
     await fetch(CFG.API + "/abonner", { method: "POST", body: JSON.stringify({ sub: sub.toJSON(), cartes: S.cartes.map(c => c.carte) }) }); } catch (e) {}
 }
+async function assurer() {   // à chaque ouverture : vérifie l’abonnement aux alertes et renvoie la liste de cartes
+  if (!S.notif || !CFG.API || !CFG.VAPID || !("Notification" in window) || !("PushManager" in window) || Notification.permission !== "granted") return;
+  try { const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.VAPID) });
+    await synchro(); } catch (e) {}
+}
 async function notifLocale() {
   if (!S.notif || !D || !S.cartes.length || !("Notification" in window) || Notification.permission !== "granted" || S.notifGan === D.gan) return;
   const nv = aCorriger().filter(([c]) => (D.corrections[c.carte] || []).some(e => e.gan === D.gan)).map(([c]) => c.carte);
@@ -367,7 +374,7 @@ document.addEventListener("click", ev => {
     const c = S.cartes.find(x => x.carte === d.rcv); if (c) { c.chemise = ch; c.emplacement = v("rce-" + d.rcv); } }
   if (d.del) { S.cartes = S.cartes.filter(c => c.carte !== d.del); synchro(); }
   if (d.rst !== undefined) { if (!confirm("Effacer toutes tes cartes et validations de cet appareil ?")) return;
-    S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: S.notif, notifGan: 0, bann: 0, ajg: 0 }; }
+    S = { cartes: [], faites: {}, nom: "", verif: "", neant: {}, champs: {}, notif: S.notif, notifGan: 0, bann: 0, ajg: 0 }; synchro(); }
   sauver(); afficher();
 });
 document.addEventListener("change", ev => {
@@ -380,7 +387,7 @@ document.addEventListener("change", ev => {
 
 charger();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = nettoyer(d); afficher(); notifLocale(); }).catch(() => { D = null; afficher(); });
+fetch("corrections.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { D = nettoyer(d); afficher(); notifLocale(); assurer(); }).catch(() => { D = null; afficher(); });
 </script>
 </body>
 </html>
